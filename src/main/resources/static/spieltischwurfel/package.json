@@ -1,0 +1,19 @@
+{
+  "name": "other-bubble-estimate-zhxuh",
+  "productName": "other-bubble-estimate-zhxuh",
+  "description": "My Electron application description",
+  "keywords": [],
+  "main": "./main.js",
+  "version": "1.0.0",
+  "author": "alfre",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "start": "^5.1.0",
+    "three": "^0.171.0"
+  },
+  "devDependencies": {
+    "electron": "31.2.1"
+  }
+}

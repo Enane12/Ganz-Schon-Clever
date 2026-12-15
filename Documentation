@@ -1,0 +1,5 @@
+1- führen Sie das Server aus.
+2- in Terminal:
+    - cd electron-client/node_modules
+    - npm start
+3- geben Sie einen Username ein.

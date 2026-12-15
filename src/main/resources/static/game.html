@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game</title>
+    <link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div class = "game-container">
+    <div class = "top-bar">
+        <h1> Game <span id = "gameName"></span> has started</h1>
+        <h2> Player: <span id="currentPlayer"></span></h2>
+        <h3> Current Turn: <span id="activeTurnPlayer"></span></h3>
+        <h4> Round: <span id="roundDisplay"></span></h4>
+
+        <!--  <button class = "settings"> Settings</button> -->
+
+    </div>
+    <div class = "left-section">
+        <h3>Other Players in Game:</h3>
+        <ul id = "playerList"></ul>
+        <div id="playerScoreCards"></div>
+
+    </div>
+    <div class = "main-game-area">
+        <div class="score-card">
+            <iframe src="scoreKarte.html" data-username="currentPlayer"></iframe>
+
+        </div>
+
+    </div>
+    <div class ="right-section">
+        <div class="dice-container" id="dice-container"></div>
+        <button id="roll-button">roll dice</button>
+        <div class="chat-area">
+            <div class="chat-messages" id="chatMessages">
+                <!-- Chat messages will be inserted here -->
+            </div>
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" placeholder="Type your message...">
+                <button id="send-btn">Send</button>
+            </div>
+        </div>
+
+
+    </div>
+</div>
+
+
+<script>
+    const currentPlayer = localStorage.getItem('username');
+    const gameName = localStorage.getItem('lobby');
+    const username = localStorage.getItem('username');
+    let browserGeneratedSessionId = localStorage.getItem('browserGeneratedSessionId');
+    const lobbyName = localStorage.getItem('lobby');
+    let activePlayer = localStorage.getItem('activePlayer');
+
+    document.getElementById('currentPlayer').textContent = currentPlayer;
+    document.getElementById('gameName').textContent = gameName;
+    document.getElementById('activeTurnPlayer').textContent = activePlayer;
+
+    const diceContainer = document.getElementById('dice-container');
+    const rollButton = document.getElementById('roll-button');
+    const sendButton = document.getElementById('send-btn')
+
+    let players = [];
+
+    if (!username || !lobbyName || !browserGeneratedSessionId) {
+        window.location.href = 'index.html';
+    }
+
+    let dice = [
+        { color: 'PURPLE', value: "1", selected: false , picked: false },
+        { color: 'YELLOW', value: "1", selected: false, picked: false },
+        { color: 'BLUE', value: "1", selected: false,  picked: false },
+        { color: 'ORANGE', value: "1", selected: false,  picked: false },
+        { color: 'GREEN', value: "1", selected: false,  picked: false },
+        { color: 'WHITE', value: "1", selected: false,  picked: false }
+    ];
+
+
+    // Event Listener für den Würfel-Button
+    rollButton.addEventListener('click', rollDice);
+
+    // Initiales Rendern der Würfel
+    renderDice();
+
+    const socket = new WebSocket('ws://localhost:8080/ws');
+
+    socket.onopen = () => {
+        socket.send(JSON.stringify({
+            type: 'ConnectionOrReconnectionAttempt',
+            browserGeneratedSessionId: browserGeneratedSessionId,
+            username: username
+        }));
+    };
+
+    socket.onmessage = (event) => {
+        const response = JSON.parse(event.data);
+        console.log(response);
+
+        switch (response.type) {
+            // Awaited response from the 'ConnectionOrReconnectionAttempt' API Call
+            case 'ConnectionOrReconnectionAttemptAck':
+                socket.send(JSON.stringify({
+                    type: 'joinLobby',
+                    lobbyName,
+                    browserGeneratedSessionId,
+                    username
+                }));
+                break;
+            case 'updatePlayers':
+                players = response.players;
+                console.log("Players in game:", players);
+                playerList.innerHTML = '';
+                response.players.filter(player => player !== username).forEach(player => {
+                    const li = document.createElement('li');
+                    li.innerHTML=  `;<iframe src="scoreKarte.html"></iframe>`;
+                    li.textContent = player;
+                    playerList.appendChild(li);
+                });
+                createPlayerCards();
+                break;
+
+            case 'ThrowDiceAck':
+                dice = response.dices;
+                renderDice();
+                break;
+
+            case 'SelectDiceAck':
+                const selectedDie = response.die;
+                const whiteDie = response.white;
+                const blueDie = response.blue;
+
+
+                // Update the UI for the picked die
+                dice = dice.map(die => {
+                    if (die.color === selectedDie.color) {
+                        return {
+                            ...die,
+                            selected: true,
+                            value: selectedDie.value
+                        };
+                    }
+                    return {
+                        ...die,
+                        selected: false
+                    };
+                });
+
+                // Handle scorecard update
+                const scoreCardFrame = document.querySelector('.score-card iframe');
+                scoreCardFrame.setAttribute('data-username', username);
+                scoreCardFrame.contentWindow.handleDiceSelection(
+            {
+                color: selectedDie.color,
+                value: selectedDie.value,
+                browserGeneratedSessionId: browserGeneratedSessionId,
+                username: username,
+                lobbyName
+            },
+                    {
+                        value:whiteDie.value
+                    },
+                    {
+                        value:blueDie.value
+                    }
+                    );
+        renderDice();
+        break;
+
+            case 'GameStateUpdate':
+                dice = response.dices;
+                activePlayer = response.currentPlayer;
+                activeTurnPlayer.textContent = activePlayer;
+                document.getElementById('roundDisplay').textContent = `${response.round}`;
+                renderDice(); // Render the updated dice
+                if (!dice || dice.length === 0 || dice.every(die => die.isPicked)) {
+                    socket.send(JSON.stringify({
+                        type: "EndTurn",
+                        username: username,
+                        lobbyName: lobbyName,
+                        browserGeneratedSessionId: browserGeneratedSessionId
+                    }));
+                }
+               /* Object.entries(response.scoreCards).forEach(([username, scoreCardJson]) => {
+                    const playerScoreCardFrame = document.querySelector(`iframe[data-username="${username}"]`);
+                    console.log("player", playerScoreCardFrame);
+                    if (playerScoreCardFrame) {
+                        playerScoreCardFrame.contentWindow.handleGameUpdateMessage(scoreCardJson)
+                    }});*/
+                break;
+
+            case 'EndTurnAck':
+                if (response.newRound) {
+                    showNewRoundNotification(response.currentRound);
+                }
+                if ( response.isEnd)
+                {
+                    showGameOverModal(response.finalScores);
+                }
+                break;
+            case 'GameOver':
+                if (activePlayer !== username){
+                    showGameOverModal(response.finalScores);}
+                break;
+            case 'RestartGameAck':
+                const existingModal = document.querySelector('.game-over-overlay');
+                if (existingModal) {
+                    existingModal.remove();
+                }
+                activePlayer = response.currentPlayer;
+                document.getElementById('activeTurnPlayer').textContent = activePlayer;
+                document.getElementById('roundDisplay').textContent = response.round;
+                // Reset dice state
+                dice = response.dice;
+                renderDice();
+                const scoreCardFrame1 = document.querySelector('.score-card iframe');
+                scoreCardFrame1.setAttribute('data-username', username);
+                scoreCardFrame1.contentWindow.resetScoreCard();
+                break;
+
+            case 'ChatFromServer':
+                const chatBox = document.querySelector('.chat-messages');
+                if (chatBox) {
+                    const messageElement = document.createElement('p');
+                    messageElement.textContent = `${response.username}: ${response.chatContent}`;
+                    const divider = document.createElement('hr');
+                    divider.classList.add('chat-divider');
+                    chatBox.appendChild(messageElement);
+                    chatBox.appendChild(divider);
+
+                }
+                break;
+        }
+    };
+
+    // Render die Würfel
+    function renderDice() {
+        diceContainer.innerHTML = '';
+        dice.forEach((die,index) => {
+            const dieElement = document.createElement('div');
+            dieElement.className = `die bg-${die.color.toLowerCase()} ${die.isPicked ? 'picked' : ''} ${die.selected ? 'selected' : ''}`;
+            if (activePlayer !== username) {
+                dieElement.classList.add('disabled');
+            }
+            dieElement.textContent = die.value;
+            // Add event listener for dice selection
+            if (!die.isPicked && activePlayer === username) {
+                dieElement.addEventListener('click', () => {
+                    // Send die pick event to the server
+                    socket.send(JSON.stringify({
+                        type: "SelectDice",
+                        browserGeneratedSessionId: browserGeneratedSessionId,
+                        username: username,
+                        lobbyName: lobbyName,
+                        die: {
+                            value: die.value,
+                            color: die.color
+                        }
+                    }));
+                });
+            }
+
+            diceContainer.appendChild(dieElement);
+        });
+        rollButton.disabled = activePlayer !== username;
+    }
+
+    // Funktion zum Würfeln
+    function rollDice() {
+        socket.send(JSON.stringify({
+            type: "RollDice",
+            username,
+            lobbyName,
+            dice
+        }));
+
+        renderDice();
+    }
+
+    function createPlayerCards() {
+        const playerCardsContainer = document.getElementById('playerScoreCards');
+        playerCardsContainer.innerHTML = '';
+
+        // Create overlay if it doesn't exist
+        let overlay = document.querySelector('.overlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.className = 'overlay';
+            document.body.appendChild(overlay);
+        }
+
+        players.filter(player => player !== currentPlayer).forEach(player => {
+            const card = document.createElement('div');
+            card.className = 'player-card';
+
+            const content = document.createElement('div');
+            content.className = 'p-4';
+
+            const title = document.createElement('h4');
+            title.textContent = `${player}'s Score Card`;
+
+            const image = document.createElement('img');
+            image.src = 'scoreCarte.jpg';
+            image.alt = `${player} default score image`;
+            image.style.width = '50%';
+            image.style.height = '100%';
+
+            content.appendChild(title);
+            content.appendChild(image);
+            card.appendChild(content);
+            const iframe = document.createElement('iframe');
+            iframe.src = 'scoreKarte.html';
+            iframe.setAttribute('data-username', player);
+
+            card.addEventListener('click', () => {
+                if (!card.classList.contains('expanded')) {
+                    // Expand card
+                    iframe.style.width = '100%';
+                    iframe.style.height = '100%';
+                    content.appendChild(iframe);
+
+                    image.remove();
+
+                    card.classList.add('expanded');
+                    overlay.classList.add('active');
+
+                    // Add close button
+                    const closeButton = document.createElement('button');
+                    closeButton.className = 'close-button';
+                    closeButton.textContent = '✕';
+                    closeButton.onclick = (e) => {
+                        e.stopPropagation();
+                        resetCard(content,iframe, image, card, closeButton);
+                    };
+                    card.appendChild(closeButton);
+
+                    // Also close when clicking overlay
+                    overlay.onclick = () => {
+                        resetCard(content,iframe, image, card, closeButton);
+
+                    };
+                }
+            });
+
+            playerCardsContainer.appendChild(card);
+        });
+
+        function resetCard(content,iframe, image, card, closeButton)
+        {
+            card.classList.remove('expanded');
+            overlay.classList.remove('active');
+            iframe.remove();
+            closeButton.remove();
+
+            content.appendChild(image);
+        }
+    }
+    function showNewRoundNotification(roundNumber) {
+        const notification = document.createElement('div');
+        notification.className = 'round-notification';
+        notification.textContent = `Round ${roundNumber} has started!`;
+        document.body.appendChild(notification);
+
+        // Remove notification after 3 seconds
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+    function showGameOverModal(finalScores) {
+        // Create modal overlay
+        const modalOverlay = document.createElement('div');
+        modalOverlay.className = 'game-over-overlay';
+        // Create modal content
+        const modalContent = document.createElement('div');
+        modalContent.className = 'game-over-modal';
+
+        // Title
+        const title = document.createElement('h2');
+        title.textContent = 'Game Over';
+
+        // Results section
+        const resultsContainer = document.createElement('div');
+        resultsContainer.innerHTML = '<h3>Final Scores:</h3>';
+        const scoresList = document.createElement('ul');
+        scoresList.style.cssText = `
+        list-style: none;
+        padding: 0;
+        margin: 20px 0;
+    `;
+
+        // Convert scores object to array and sort by score (highest first)
+        const sortedScores = Object.entries(finalScores)
+            .sort(([,a], [,b]) => b - a);
+
+        // Add each player's score to the list
+        sortedScores.forEach(([playerName, score], index) => {
+            const scoreItem = document.createElement('li');
+            scoreItem.style.cssText = `
+            padding: 10px;
+            margin: 5px 0;
+            background-color: ${index === 0 ? '#ffd700' : '#f0f0f0'};
+            border-radius: 5px;
+            font-size: 1.1em;
+        `;
+            scoreItem.textContent = `${index + 1}. ${playerName}: ${score} points`;
+            scoresList.appendChild(scoreItem);
+        });
+
+        resultsContainer.appendChild(scoresList);
+
+
+        // Buttons container
+        const buttonsContainer = document.createElement('div');
+        buttonsContainer.style.cssText = `
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+    `;
+
+        // Play Again button
+        const playAgainBtn = document.createElement('button');
+        playAgainBtn.textContent = 'Play Again';
+        playAgainBtn.style.cssText = `
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 5px;
+    `;
+        playAgainBtn.addEventListener('click', () => {
+            console.log(players);
+            // Send request to server to restart the game with same players
+            socket.send(JSON.stringify({
+                type: 'RestartGame',
+                lobbyName: lobbyName,
+                browserGeneratedSessionId: browserGeneratedSessionId,
+                username: username,
+            }));
+            modalOverlay.remove();
+        });
+
+        // Return to Lobbies button
+        const returnToLobbiesBtn = document.createElement('button');
+        returnToLobbiesBtn.textContent = 'Return to Lobbies';
+        returnToLobbiesBtn.style.cssText = `
+        padding: 10px 20px;
+        background-color: red;
+        color: white;
+        border: none;
+        border-radius: 5px;
+    `;
+        returnToLobbiesBtn.addEventListener('click', () => {
+            window.location.href = 'lobbies.html';
+        });
+
+        // Assemble modal
+        buttonsContainer.appendChild(playAgainBtn);
+        buttonsContainer.appendChild(returnToLobbiesBtn);
+
+        modalContent.appendChild(title);
+        modalContent.appendChild(resultsContainer);
+        modalContent.appendChild(buttonsContainer);
+
+        modalOverlay.appendChild(modalContent);
+        document.body.appendChild(modalOverlay);
+    }
+    const chatInput = document.querySelector('.chat-input');
+    sendButton.addEventListener('click', () => {
+        const chatContent = chatInput.value.trim();
+        if (chatContent !== '') {
+            socket.send(JSON.stringify({
+                type: 'ChatFromClient',
+                lobbyName,
+                username,
+                chatContent
+            }));
+            chatInput.value = '';
+        }
+    });
+
+
+</script>
+</body>
+</html>

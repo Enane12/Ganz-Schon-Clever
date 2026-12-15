@@ -1,0 +1,22 @@
+= WebSocket Messages
+
+== Request &amp; Response Messages
+
+|===
+|*Message Type* |*Direction* |*Fields*|*Found in*|*Description*
+
+|*ConnectionOrReconnectionAttempt*    |Client → Server |(string) `sessionId`, (string)`username`                          |all files    |Sent by the client to connect or reconnect with a username and sessionId.
+|*ConnectionOrReconnectionAttemptAck* |Server → Client |(string) `message`                                                |all files    |Acknowledges a successful connection or reconnection.
+|*updatePlayers*                      |Server → Client |(array of string) `players`                                       |lobby.html   |Broadcast update of current players in the lobby.
+|*error*                              |Server → Client |(string) `message`                                                |non-specific |Indicates an error occurred.
+|*createLobby*                        |Client → Server |`sessionId`, `username`, (string) `lobbyName`                     |lobbies.html |Requests the creation of a new lobby.
+|*createLobbyAck*                     |Server → Client |(string) `message`                                                |lobbies.html |Acknowledges that the lobby was created successfully.
+|*joinLobby*                          |Client → Server |`sessionId`, `username`, `lobbyName`                              |lobby.html   |Requests to join an existing lobby.
+|*joinLobbyAck*                       |Server → Client |(string) `message`                                                |lobby.html   |Acknowledges that the user joined the lobby.
+|*joinGame*                           |Client → Server |(String) `message`                                                |lobby.html   |Requests the server for all the players to join the game
+|*joinGameAck*                        |Client → Server |(String) `message`                                                |lobby.html   |Requests the server for all the players to join the game
+|*ThrowDiceRequest*                   |Client → Server |(String) `username`, (String) `lobbyName`, (Array of dice) `dice` |game.html    |Requests rolling the dice
+|*ThrowDiceAck*                       |Server → Client |(Array of dice) `dice`                                            |game.html    |Acknowledges the request of throwing the dice and broadcasts the result to all players in the game
+|*PickDieRequest*                     |Client → Server |(String) `username`, (dice) `die`                                 |game.html    |Sends which die was picked by the client to the server
+|===
+

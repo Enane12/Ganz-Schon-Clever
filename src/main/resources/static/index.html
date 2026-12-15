@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome</title>
+    <style>
+        body {
+            font-family: Arial,
+            sans-serif;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-content: center;
+            overflow: hidden;
+
+        }
+        .container{
+            text-align: center;
+            background-color: white;
+            padding: 40px;
+            margin-top: 10%;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            width: 400px;
+        }
+        h1{
+            font-size: 28px;
+            color: #004e92;
+            margin-bottom: 20px;
+        }
+
+        label{
+            font-size: 16px;
+            color: #333;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"]{
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 2px solid #00a859;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus{
+            border-color: #00cc44;
+            outline: none;
+        }
+
+        button{
+            background-color: #fbb13c;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+
+        button:hover{
+            background-color: #e87b1f;
+        }
+
+        @media (max-width: 400px) {
+
+            .container{
+                width: 85%;
+                padding: 20px;
+            }
+
+            h1{
+                font-size: 24px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+        
+    <div class="container">
+    <h1>Welcome to the Game!</h1>
+    <label for="username">Enter your name:</label>
+    <input type="text" id="username" placeholder="Your name">
+    <button id="startButton">Start</button>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/uuid/dist/umd/uuidv4.min.js"></script>
+    <script>
+        const startButton = document.getElementById('startButton');
+        const usernameInput = document.getElementById('username');
+
+        function startGame() {
+
+
+            const username = document.getElementById('username').value.trim();
+            if (!username) {
+                alert("Please enter a name to proceed.");
+                return;
+            }
+
+            let browserGeneratedSessionId = localStorage.getItem('browserGeneratedSessionId');
+            if (!browserGeneratedSessionId) {
+                // browserGeneratedSessionId = crypto.randomUUID(); // Generate a unique ID
+                browserGeneratedSessionId = uuidv4(); // Generate a unique ID
+                localStorage.setItem('browserGeneratedSessionId', browserGeneratedSessionId);
+            }
+
+            const socket = new WebSocket('ws://localhost:8080/ws');
+
+            socket.onopen = () => {
+                socket.send(JSON.stringify({
+                    type: 'ConnectionOrReconnectionAttempt',
+                    browserGeneratedSessionId: browserGeneratedSessionId,
+                    username: username,
+                }));
+            };
+
+            socket.onmessage = (event) => {
+                const response = JSON.parse(event.data);
+                console.log(response);
+
+                switch (response.type) {
+                    // Awaited response from the 'ConnectionOrReconnectionAttempt' API Call
+                    case 'ConnectionOrReconnectionAttemptAck':
+                        localStorage.setItem('username', username);
+                        window.location.href = 'lobbies.html';
+                        break;
+
+                    case 'error':
+                        alert(response.message);
+                        break;
+                }
+            }
+
+        };
+
+        usernameInput.focus();
+
+        startButton.addEventListener('click', startGame);
+        usernameInput.addEventListener('keydown', (event) =>{
+            if(event.key === 'Enter'){
+                startGame()
+            }
+        });
+    </script>
+</body>
+</html>

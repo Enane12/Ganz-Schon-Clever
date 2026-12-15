@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dice Roll Game</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+<body>
+<div id="game-table">
+    <div class="player-area" id="player1" data-player="1">
+        <h4>Player 1</h4>
+    </div>
+    <div class="player-area" id="player2" data-player="2">
+        <h4>Player 2</h4>
+    </div>
+    <div class="player-area" id="player3" data-player="3">
+        <h4>Player 3</h4>
+    </div>
+    <div class="player-area" id="player4" data-player="4">
+        <h4>Player 4</h4>
+    </div>
+    <div id="dice-throw-area"></div>
+    <button id="roll-button">Roll Dice</button>
+    <div id="discarded-dice-area"></div>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

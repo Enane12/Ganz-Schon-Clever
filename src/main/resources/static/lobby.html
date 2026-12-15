@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lobby</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-content: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #004e92;
+        }
+        .container{
+            text-align: center;
+            /*background-color: #1B998B;*/
+            padding: 40px;
+            margin-top: 10%;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            width: 400px;
+            position: absolute;
+            top: 8%;
+            left: 35%;
+        }
+
+        h1,h2{
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        #playerList {
+            border: 1px solid #ccc;
+            padding: 10px;
+            max-width: 300px;
+            text-align: center;
+            background: #1B998B;
+            border-radius: 8px;
+            margin: 0 auto;
+        }
+
+        #playerList li{
+            background: #1B998B;
+            color: #333;
+            padding: 1px;
+            margin: 10px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            font-weight: bold;
+            list-style-type: none;
+        }
+
+        #playerList li:hover {
+            background-color: #158a7d;
+            transform: scale(1.05);
+            font-weight: bold;
+        }
+
+        button{
+        background-color: #fbb13c;
+        color: white;
+        padding: 12px 25px;
+        border-radius: 5px;
+        border: none;
+        font-size: 18px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Lobby: <span id="lobbyName"></span></h1>
+        <h2>Players</h2>
+        <ul id="playerList"></ul>
+
+        <button id="startGame" disabled>Waiting for players...</button>
+    </div>
+
+    <script>
+        const username = localStorage.getItem('username');
+        let browserGeneratedSessionId = localStorage.getItem('browserGeneratedSessionId');
+        const lobbyName = localStorage.getItem('lobby');
+        let players = [];
+        let numOfPlayersAllowed = localStorage.getItem('numOfPlayersAllowed');
+
+        if (!username || !lobbyName || !browserGeneratedSessionId) {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('lobbyName').textContent = lobbyName;
+        const startButton = document.getElementById('startGame');
+
+        const socket = new WebSocket('ws://localhost:8080/ws');
+        const playerList = document.getElementById('playerList');
+
+        socket.onopen = () => {
+            socket.send(JSON.stringify({
+                type: 'ConnectionOrReconnectionAttempt',
+                browserGeneratedSessionId: browserGeneratedSessionId,
+                username: username
+            }));
+        };
+
+        socket.onmessage = (event) => {
+            const response = JSON.parse(event.data);
+            console.log(response);
+
+            switch (response.type) {
+                // Awaited response from the 'ConnectionOrReconnectionAttempt' API Call
+                case 'ConnectionOrReconnectionAttemptAck':
+                    socket.send(JSON.stringify({
+                        type: 'joinLobby',
+                        lobbyName,
+                        browserGeneratedSessionId,
+                        username
+                    }));
+                    // After success send the request to get the lobbies
+                    break;
+
+                // Update the list of players when a player joins or leaves the lobby
+                case 'updatePlayers':
+                    players = response.players;
+                    console.log(players);
+                    playerList.innerHTML = '';
+                    response.players.forEach(player => {
+                        const li = document.createElement('li');
+                        li.textContent = player;
+                        playerList.appendChild(li);
+                    });
+
+                    // if (response.players.length >= 1 && response.players.length <= 4) {
+                    if (response.players.length === Number(numOfPlayersAllowed)) {
+                        startButton.disabled = false;
+                        startButton.innerHTML = 'Start';
+                    }
+                    else {
+                        startButton.disabled = true;
+                        startButton.innerHTML = 'Waiting for players...';
+                    }
+                    break;
+
+                case 'GameStateUpdate':
+                    const activePlayer = response.currentPlayer;
+                    localStorage.setItem('activePlayer', activePlayer);
+                    window.location.href = 'game.html';
+            }
+
+            startButton.addEventListener('click', () => {
+                socket.send(JSON.stringify({
+                    type: 'joinGame',
+                    lobbyName,
+                    // gameName: lobbyName,
+                    // players,
+                    browserGeneratedSessionId,
+                    username
+                }))
+            });
+        };
+    </script>
+</body>
+</html>

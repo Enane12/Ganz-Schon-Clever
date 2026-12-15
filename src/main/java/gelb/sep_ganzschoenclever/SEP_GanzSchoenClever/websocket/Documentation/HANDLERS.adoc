@@ -1,0 +1,14 @@
+= WebSocket Handlers
+
+|===
+|*Handler Type*|*Description*
+
+|*ConnectionOrReconnectionAttemptHandler*|Handles the connection or the reconnection attempt of a player.
+|*CreateLobbyHandler*                    |Handles the creation of a new lobby.
+|*GetLobbiesHandler*                     |Handles sending the list of lobbies to players when joining.
+|*joinLobbyHandler*                      |Handles joining an existing lobby.
+|*JoinGameHandler*                       |Handles joining the game
+|*ThrowDiceRequestHandler*               |Handles the request of throwing the dice then broadcasts the values to all players in the game
+|*DiePickRequestHandler*                 |Handles the request of picking a die
+|===
+

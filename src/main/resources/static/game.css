@@ -1,0 +1,330 @@
+body {
+    margin-left: 60px;
+    padding: 10px;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    background: #f0f0f0;
+    box-sizing: border-box;
+    overflow: hidden;
+
+}
+.die.picked {
+    border-color: red;
+    border-width: 4px;
+}
+
+.die.selected {
+    border: 2px solid black;
+}
+.die.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.game-container {
+    display: grid;
+    grid-template-columns: 1fr 3fr 1fr;
+    grid-template-rows: 60px 1fr;
+    gap: 20px;
+    height: calc(100vh - 40px);
+    max-width: 1920px;
+    margin: 0 auto;
+}
+.main-game-area {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    align-items: center;
+    width: 85%;
+    max-width: 1300px;
+    max-height: 1180px;
+    margin: auto; /* Remove extra margin */
+    padding: -15px;
+    aspect-ratio: 1.2;
+}
+
+.right-section{
+    grid-column: 3;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+
+.top-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.settings{
+    padding: 10px 20px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+
+}
+.settings:hover {
+    background: #0056b3;
+}
+.right-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-height: calc(100vh - 120px);
+    justify-content: flex-start; /* Align items to start */
+    align-items: center; /* Center dice and button */
+}
+.dice-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* Three columns */
+    gap: 16px;
+    background: white;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    max-height: calc(100vh - 200px); /* Ensure it doesn't overflow */
+    overflow-y: auto; /* Add scroll if necessary */
+    align-items: center;
+    justify-content: center;
+}
+.chat-area {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+    overflow: hidden;  /* Added to contain the chat input area */
+}
+
+.chat-messages {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 15px;
+    border-bottom: 1px solid #ddd;
+    max-height: calc(100vh - 400px);
+}
+
+.chat-input-area {
+    display: flex;
+    padding: 15px;
+    gap: 10px;
+    background: white;  /* Added to ensure consistent background */
+    box-sizing: border-box;  /* Added to include padding in width calculation */
+    width: 100%;  /* Added to ensure full width */
+}
+
+.chat-input {
+    flex-grow: 1;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    min-width: 0;  /* Added to prevent input from overflowing */
+}
+
+#send-btn {
+    padding: 10px 20px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;  /* Added to prevent button from shrinking */
+}
+
+.chat-divider {
+    border: none;
+    border-top: 1px solid #ddd;
+    margin: 5px 0;
+}
+#roll-button {
+    grid-column: 1 / -1;
+    padding: 12px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.3s;
+}
+#roll-button:hover {
+    background: #0056b3;
+}
+.die {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px; /* Slightly smaller for fitting */
+    height: 80px;
+    border: 2px solid #ccc;
+    border-radius: 8px;
+    font-size: 1.5rem; /* Adjusted size */
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.2s; /* Add a hover effect */
+}
+
+.die:hover {
+    transform: scale(1.1); /* Slightly enlarge */
+}
+.bg-purple { background-color: #9b59b6; color: white; }
+.bg-yellow { background-color: #f1c40f; color: white; }
+.bg-blue { background-color: #3498db; color: white; }
+.bg-orange { background-color: #e67e22; color: white; }
+.bg-green { background-color: #2ecc71; color: white; }
+.bg-white { background-color: #ffffff; color: black; }
+
+/*frame*/
+.score-card {
+    width: 100%; /* Full width */
+    height: 100%; /* Full height */
+    background: none; /* Remove white background */
+    box-shadow: none; /* Remove shadows */
+    display: flex;
+    justify-content: center; /* Center content */
+    align-items: center;
+    overflow: hidden; /* Prevent overflow */
+    border: none; /* Remove borders */
+}
+
+iframe {
+    width: 100%; /* Stretch to full width */
+    height: 100%; /* Stretch to full height */
+    border: none; /* No borders */
+    display: block; /* Proper layout behavior */
+}
+#playerList {
+    border: 1px solid #ccc;
+    padding: 10px;
+    padding-left: 20px;
+    max-width: 300px;
+}
+
+
+.player-card {
+    width: 80%;
+    height: 80%;
+    max-width: 300px;
+    margin: 20px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    transition: transform 0.3s, box-shadow 0.3s;
+    cursor: pointer;
+}
+
+.player-card.expanded {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 26vw !important; /* Force width to 90% of viewport width */
+    height: 95vh !important; /* Force height to 90% of viewport height */
+    max-width: none !important;
+    z-index: 1000;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    padding: 0;
+}
+
+.player-card.expanded iframe {
+    width: 50%;
+    height: calc(100% - 50px); /* Account for the header and padding */
+    border: none;
+}
+
+.player-card .p-4 {
+    height: 100%;
+}
+
+.player-card h4 {
+    margin: 0 0 15px 0;
+    font-size: 1.25rem;
+    color: #333;
+}
+
+.close-button {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    padding: 12px;
+    background: #f0f0f0;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: background-color 0.2s;
+    z-index: 1001;
+}
+
+.close-button:hover {
+    background: #e0e0e0;
+}
+
+/* Add overlay when card is expanded */
+.overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+}
+
+.overlay.active {
+    display: block;
+}
+.game-over-overlay
+{
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+.game-over-modal{
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    text-align: center;
+    max-width: 500px;
+    width: 90%;
+}
+.button{
+    padding: 10px 20px;
+    background-color: green;
+    color: white;
+    border: none;
+    border-radius: 5px;
+
+}

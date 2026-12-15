@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lobbies</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-content: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #004e92;
+        }
+        .container{
+            text-align: center;
+            /*background-color: #1B998B;*/
+            padding: 40px;
+            margin-top: 10%;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            width: 400px;
+            position: absolute;
+            top: 8%;
+            left: 35%;
+        }
+
+        h1{
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        #lobbyForm{
+            margin-top: 10px;
+        }
+        
+        #lobbyName{
+            width: 40%;
+            padding: 10px;
+            border: 2px solid #fbb13c;
+            border-radius: 5px;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+
+        #numOfPlayersAllowed{
+            width: 40%;
+            padding: 10px;
+            border: 2px solid #fbb13c;
+            border-radius: 5px;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        
+        #confirmLobby{
+            background-color: #147D64;
+            cursor: pointer;
+            margin: 10px;
+        }
+
+        #lobbiesList li{
+            background: #1B998B;
+            color: #333;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            font-weight: bold;
+            list-style-type: none;
+        }
+        li:hover {
+            color: green;
+            font-weight: bold;
+            transform: scale(1.05);
+        }
+        label{
+            font-size: 16px;
+            color: #333;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        button{
+            background-color: #fbb13c;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            width: 50%;
+            transition: background-color 0.3s;
+        }
+
+        button:hover{
+            background-color: #e87b1f;
+        }
+
+        @media (max-width: 400px) {
+
+            .container{
+                width: 85%;
+                padding: 20px;
+            }
+
+            h1{
+                font-size: 24px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hello, <span id="usernameDisplay"></span></h1>
+        <h2>Lobbies</h2>
+        <button id="createLobby">Create a New Lobby</button>
+        <div id = "lobbyForm" style="display: none">
+            <div>
+                <input type="text" id="lobbyName" placeholder="Enter lobby name...">
+            </div>
+            <div id="playerInputSection" style="display: none">
+                <input type="number" id="numOfPlayersAllowed" placeholder="Players allowed...">
+            </div>
+            <button id="confirmLobby">Create</button>
+        </div>
+        <h3>Available Lobbies:</h3>
+        <ul id="lobbiesList"></ul>
+    </div>
+
+    <script>
+        const username = localStorage.getItem('username');
+        const browserGeneratedSessionId = localStorage.getItem('browserGeneratedSessionId');
+        if (!username || !browserGeneratedSessionId) {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('usernameDisplay').textContent = username;
+
+        const socket = new WebSocket('ws://localhost:8080/ws');
+        const lobbiesList = document.getElementById('lobbiesList');
+
+        socket.onopen = () => {
+            socket.send(JSON.stringify({
+                type: 'ConnectionOrReconnectionAttempt',
+                browserGeneratedSessionId: browserGeneratedSessionId,
+                username: username
+            }))
+        };
+
+        socket.onmessage = (event) => {
+            const response = JSON.parse(event.data);
+            console.log(response);
+
+            switch (response.type) {
+                // Awaited response from the 'ConnectionOrReconnectionAttempt' API Call
+                case 'ConnectionOrReconnectionAttemptAck':
+                    // After success send the request to get the lobbies
+                    socket.send(JSON.stringify({
+                        type: 'getLobbies'
+                    }));
+                    break;
+
+                // Awaited response from the 'getLobbies' API Call
+                case 'lobbyList':
+                    lobbiesList.innerHTML = '';
+                    response.lobbies.forEach(lobby => {
+                        const li = document.createElement('li');
+                        // li.setAttribute("onmouseover", "hover(this)");
+                        // li.setAttribute("onmouseout", "hoverOFF(this)");
+                        li.textContent = `${lobby.name} (${lobby.players.length} / ${lobby.numOfPlayersAllowed} Players)`;
+                        li.addEventListener('click', () => {
+                            localStorage.setItem('lobby', lobby.name);
+                            localStorage.setItem('numOfPlayersAllowed', lobby.numOfPlayersAllowed);
+                            if (lobby.players.length !== lobby.numOfPlayersAllowed) {
+                                window.location.href = 'lobby.html';
+                            } else {
+                                alert("lobby full!");
+                            }
+                        });
+                        lobbiesList.appendChild(li);
+                    });
+                    break;
+            }
+
+        //     function hover(element) {
+        //         element.style
+        //     }
+        };
+
+        const lobbyForm = document.getElementById('lobbyForm');
+        const lobbyName = document.getElementById('lobbyName');
+        const playerInputSection = document.getElementById('playerInputSection');
+        const numOfPlayersAllowed = document.getElementById('numOfPlayersAllowed');
+        const comfirmButton = document.getElementById('confirmLobby');
+        const createLobbyButton = document.getElementById('createLobby');
+
+        createLobbyButton.addEventListener('click',() =>{
+            lobbyForm.style.display = 'block';
+            lobbyName.focus();
+        })
+
+        lobbyName.addEventListener('keydown', (event) =>{
+            if(event.key === 'Enter'){
+                playerInputSection.style.display = 'block';
+                numOfPlayersAllowed.focus();
+            }
+        });
+
+
+        numOfPlayersAllowed.addEventListener('keydown', (event) =>{
+            if(event.key === 'Enter'){
+                comfirmButton.focus();
+            }
+        });
+
+            comfirmButton.addEventListener('click', () => {
+            const lobbyNameValue = lobbyName.value.trim();
+            const numOfPlayersAllowedValue = numOfPlayersAllowed.value.trim();
+            if (!lobbyNameValue) return;
+            socket.send(JSON.stringify({
+                type: 'createLobby',
+                lobbyName: lobbyNameValue,
+                numOfPlayersAllowed: numOfPlayersAllowedValue,
+                browserGeneratedSessionId,
+                username
+            }));
+            localStorage.setItem('lobby', lobbyNameValue);
+            localStorage.setItem('numOfPlayersAllowed', numOfPlayersAllowedValue);
+            window.location.href = 'lobby.html';
+        });
+    </script>
+</body>
+</html>
